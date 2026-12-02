@@ -1,0 +1,19 @@
+# perf: room for load tests.
+controlPlane:
+  statefulSet:
+    highAvailability:
+      replicas: 1
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1Gi
+      limits:
+        memory: 4Gi
+policies:
+  resourceQuota:
+    quota:
+      requests.cpu: "16"
+      requests.memory: 32Gi
+      limits.cpu: "32"
+      limits.memory: 64Gi
+      count/pods: 200

@@ -1,0 +1,16 @@
+# podinfo defaults for the qa profile (tenant overrides: tenants/<cluster>/<tenant>/apps/podinfo/values.yaml)
+replicaCount: 1
+image:
+  tag: 6.17.0
+resources:
+  requests:
+    cpu: 20m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
+service:
+  type: ClusterIP
+  httpPort: 9898
+ui:
+  color: "#34577c"
+  message: "podinfo (qa)"

@@ -1,0 +1,13 @@
+# dev: smallest footprint.
+controlPlane:
+  statefulSet:
+    highAvailability:
+      replicas: 1
+policies:
+  resourceQuota:
+    quota:
+      requests.cpu: "2"
+      requests.memory: 4Gi
+      limits.cpu: "4"
+      limits.memory: 8Gi
+      count/pods: 30

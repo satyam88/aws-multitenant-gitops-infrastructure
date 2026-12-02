@@ -1,0 +1,25 @@
+# prod: HA control plane (3 replicas, embedded etcd quorum) and stricter defaults.
+controlPlane:
+  statefulSet:
+    highAvailability:
+      replicas: 3
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1Gi
+      limits:
+        memory: 4Gi
+    persistence:
+      volumeClaim:
+        size: 10Gi
+  coredns:
+    deployment:
+      replicas: 2
+policies:
+  resourceQuota:
+    quota:
+      requests.cpu: "8"
+      requests.memory: 16Gi
+      limits.cpu: "16"
+      limits.memory: 32Gi
+      count/pods: 100

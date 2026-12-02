@@ -1,0 +1,10 @@
+# Read by the workloads ApplicationSet -> Application team-c-podinfo in vCluster team-c.
+# Values: apps/saas/podinfo/<profile>/values.yaml, then ./values.yaml (missing files are ignored).
+name: podinfo
+catalog: saas
+namespace: podinfo
+enabled: "true"
+chart:
+  repoURL: https://stefanprodan.github.io/podinfo
+  name: podinfo
+  version: 6.17.0

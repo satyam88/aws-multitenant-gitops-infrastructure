@@ -1,0 +1,12 @@
+controlPlane:
+  statefulSet:
+    highAvailability:
+      replicas: 1
+policies:
+  resourceQuota:
+    quota:
+      requests.cpu: "4"
+      requests.memory: 8Gi
+      limits.cpu: "8"
+      limits.memory: 16Gi
+      count/pods: 50

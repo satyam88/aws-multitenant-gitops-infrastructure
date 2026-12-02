@@ -1,0 +1,2 @@
+ui:
+  message: "Hello from __TENANT__ (__ZONE__)"

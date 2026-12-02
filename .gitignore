@@ -1,0 +1,4 @@
+charts/
+.rendered/
+backups/
+.DS_Store

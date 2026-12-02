@@ -1,0 +1,60 @@
+name: validate-tenants
+
+on:
+  pull_request:
+    branches: [tenants]
+  push:
+    branches: [tenants]
+
+permissions:
+  contents: read
+
+env:
+  KUBECONFORM_VERSION: v0.7.0
+  KUSTOMIZE_VERSION: v5.8.1
+  HELM_VERSION: v3.19.0
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # create-tenant / checks read origin/environments
+
+      - name: Install tools
+        run: |
+          pip install --quiet yamllint
+          curl -fsSL "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F${KUSTOMIZE_VERSION}/kustomize_${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" | sudo tar xz -C /usr/local/bin kustomize
+          curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz" | sudo tar xz -C /usr/local/bin --strip-components=1 linux-amd64/helm
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | sudo tar xz -C /usr/local/bin kubeconform
+
+      - name: yamllint
+        run: yamllint -s .
+
+      - name: Tenant facts match the cluster (zone in cluster AZs, profile, name)
+        run: |
+          source scripts/lib.sh
+          rc=0
+          for t in tenants/*/*/tenant.yaml; do
+            c="$(cut -d/ -f2 <<<"$t")"; [[ "$c" == _* ]] && continue
+            dir="$(basename "$(dirname "$t")")"
+            if ! cy="$(git show "origin/environments:clusters/$c/cluster.yaml" 2>/dev/null)"; then
+              echo "::warning file=$t::cluster $c is not on environments yet; skipping zone check"; continue
+            fi
+            name="$(yaml_val name < "$t")"; zone="$(yaml_val zone < "$t")"; prof="$(yaml_val profile < "$t")"
+            [[ "$name" == "$dir" ]] || { echo "::error file=$t::name '$name' != directory '$dir'"; rc=1; }
+            yaml_list azs <<<"$cy" | grep -qx "$zone" || { echo "::error file=$t::zone $zone not in $c AZs"; rc=1; }
+            [[ "$prof" == "$(yaml_val profile <<<"$cy")" ]] || { echo "::error file=$t::profile $prof != cluster profile"; rc=1; }
+          done
+          exit $rc
+
+      - name: Render (vCluster + HTTPRoute + AppProject, app charts with layered values)
+        run: scripts/render-tenants.sh
+
+      - name: kubeconform (with CRD catalog)
+        run: |
+          find .rendered -name '*.yaml' -print0 | xargs -0 kubeconform \
+            -kubernetes-version 1.36.0 -summary -output text -ignore-missing-schemas \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'

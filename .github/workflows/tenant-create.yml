@@ -1,0 +1,66 @@
+# Actions -> "Tenant create" -> Run workflow. Scaffolds tenants/<cluster>/<tenant> with
+# scripts/create-tenant.sh and opens a PR into the tenants branch. Nothing reaches a cluster
+# until that PR is reviewed and merged.
+name: Tenant create
+
+on:
+  workflow_dispatch:
+    inputs:
+      cluster:
+        description: "Cluster (e.g. eks-dev-aps1-01)"
+        required: true
+      tenant:
+        description: "Tenant name (DNS-1123, <= 30 chars)"
+        required: true
+      zone:
+        description: "Availability zone (one of the cluster's AZs)"
+        required: true
+        type: choice
+        options: [ap-south-1a, ap-south-1b]
+      tier:
+        description: "Tier"
+        required: true
+        type: choice
+        default: standard
+        options: [standard, premium]
+      owner:
+        description: "Owner (team / contact)"
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: tenants
+          fetch-depth: 0
+      - name: Scaffold tenant
+        run: |
+          scripts/create-tenant.sh "${{ inputs.cluster }}" "${{ inputs.tenant }}" \
+            --zone "${{ inputs.zone }}" --tier "${{ inputs.tier }}" --owner "${{ inputs.owner }}"
+      - name: Open PR into tenants
+        uses: peter-evans/create-pull-request@v7
+        with:
+          base: tenants
+          branch: tenant/${{ inputs.cluster }}/${{ inputs.tenant }}
+          commit-message: "Onboard tenant ${{ inputs.tenant }} on ${{ inputs.cluster }}"
+          title: "Onboard tenant ${{ inputs.tenant }} on ${{ inputs.cluster }} (${{ inputs.zone }})"
+          body: |
+            Created by the **Tenant create** workflow.
+
+            | | |
+            |---|---|
+            | cluster | `${{ inputs.cluster }}` |
+            | tenant | `${{ inputs.tenant }}` |
+            | zone | `${{ inputs.zone }}` |
+            | tier | `${{ inputs.tier }}` |
+            | owner | `${{ inputs.owner }}` |
+
+            After merge: Argo CD creates namespace `${{ inputs.tenant }}`, the vCluster, the HTTPRoute
+            and podinfo. URL: `https://api.aws.cloudcortex.in/${{ inputs.tenant }}/`
+          labels: tenant-onboarding

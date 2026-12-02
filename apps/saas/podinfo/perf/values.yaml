@@ -1,0 +1,20 @@
+# podinfo defaults for the perf profile (tenant overrides: tenants/<cluster>/<tenant>/apps/podinfo/values.yaml)
+replicaCount: 3
+image:
+  tag: 6.17.0
+resources:
+  requests:
+    cpu: 100m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+service:
+  type: ClusterIP
+  httpPort: 9898
+ui:
+  color: "#34577c"
+  message: "podinfo (perf)"
+hpa:
+  enabled: true
+  maxReplicas: 10
+  cpu: 70

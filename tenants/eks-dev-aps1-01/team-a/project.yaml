@@ -1,0 +1,20 @@
+# Workload Applications for team-a may only deploy into the tenant's own vCluster.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: tenant-team-a
+  namespace: argocd
+  labels:
+    platform.gitops/tenant: team-a
+spec:
+  description: Workloads of tenant team-a (vCluster https://team-a.team-a)
+  sourceRepos:
+    - git@github.com:satyam88/aws-gitops-infrastructure.git
+    - https://stefanprodan.github.io/podinfo
+  destinations:
+    - server: https://team-a.team-a
+      namespace: "*"
+  # Inside its own vCluster the tenant may create any kind (namespaces, CRDs, RBAC).
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"

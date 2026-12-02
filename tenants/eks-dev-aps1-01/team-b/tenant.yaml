@@ -1,0 +1,8 @@
+# Read by the tenants ApplicationSet (environments branch, clusters/eks-dev-aps1-01/root/appset-tenants.yaml).
+# All values are strings. Set enabled: "false" only through scripts/delete-tenant.sh.
+name: team-b
+profile: dev
+zone: ap-south-1a
+tier: standard
+owner: team-b
+enabled: "true"

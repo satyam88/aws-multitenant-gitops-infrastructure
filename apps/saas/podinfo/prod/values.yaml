@@ -1,0 +1,16 @@
+# podinfo defaults for the prod profile (tenant overrides: tenants/<cluster>/<tenant>/apps/podinfo/values.yaml)
+replicaCount: 2
+image:
+  tag: 6.17.0
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+service:
+  type: ClusterIP
+  httpPort: 9898
+ui:
+  color: "#2e7d32"
+  message: "podinfo (prod)"

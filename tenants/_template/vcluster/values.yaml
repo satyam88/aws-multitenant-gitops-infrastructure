@@ -1,0 +1,11 @@
+# Tenant-specific vCluster values. The kubeconfig Secret vc-__TENANT__ points at the in-cluster
+# Service; Kyverno (sync-vcluster-secret) turns it into the Argo CD cluster https://__TENANT__.__TENANT__.
+controlPlane:
+  proxy:
+    extraSANs:
+      - __TENANT__.__TENANT__
+      - __TENANT__.__TENANT__.svc
+      - __TENANT__.__TENANT__.svc.cluster.local
+exportKubeConfig:
+  context: __TENANT__
+  server: https://__TENANT__.__TENANT__

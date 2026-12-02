@@ -1,0 +1,8 @@
+# Read by the tenants ApplicationSet (environments branch, clusters/__CLUSTER__/root/appset-tenants.yaml).
+# All values are strings. Set enabled: "false" only through scripts/delete-tenant.sh.
+name: __TENANT__
+profile: __PROFILE__
+zone: __ZONE__
+tier: __TIER__
+owner: __OWNER__
+enabled: "true"

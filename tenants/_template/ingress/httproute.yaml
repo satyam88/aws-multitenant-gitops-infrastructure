@@ -1,0 +1,29 @@
+# https://api.<zone>/__TENANT__/...  ->  API Gateway  ->  NLB  ->  Envoy (Gateway edge)
+#   -> strip /__TENANT__  ->  podinfo inside the vCluster.
+# vCluster syncs Service podinfo/podinfo to the host as podinfo-x-podinfo-x-__TENANT__.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: __TENANT__
+  namespace: __TENANT__
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  parentRefs:
+    - name: edge
+      namespace: envoy-gateway-system
+      sectionName: http
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /__TENANT__
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
+      backendRefs:
+        - name: podinfo-x-podinfo-x-__TENANT__
+          port: 9898

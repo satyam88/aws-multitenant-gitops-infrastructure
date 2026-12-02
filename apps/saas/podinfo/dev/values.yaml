@@ -1,0 +1,16 @@
+# podinfo defaults for the dev profile (tenant overrides: tenants/<cluster>/<tenant>/apps/podinfo/values.yaml)
+replicaCount: 1
+image:
+  tag: 6.17.0
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi
+service:
+  type: ClusterIP
+  httpPort: 9898
+ui:
+  color: "#34577c"
+  message: "podinfo (dev)"

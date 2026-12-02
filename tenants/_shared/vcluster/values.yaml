@@ -1,0 +1,123 @@
+# Shared vCluster 0.36.x configuration for every tenant.
+# Layering: this file -> _shared/profiles/<profile>.yaml -> tenants/<cluster>/<tenant>/vcluster/values.yaml
+
+controlPlane:
+  distro:
+    k8s:
+      enabled: true
+  backingStore:
+    etcd:
+      embedded:
+        enabled: true
+  statefulSet:
+    highAvailability:
+      replicas: 1
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+        ephemeral-storage: 1Gi
+      limits:
+        memory: 2Gi
+        ephemeral-storage: 8Gi
+    persistence:
+      volumeClaim:
+        enabled: true
+        size: 5Gi
+        storageClass: gp3          # zonal EBS; follows the tenant's pinned AZ
+        retentionPolicy: Retain
+  service:
+    spec:
+      type: ClusterIP              # Argo CD reaches it as https://<tenant>.<tenant>
+  coredns:
+    deployment:
+      replicas: 1
+
+sync:
+  toHost:
+    pods:
+      enabled: true
+    services:
+      enabled: true
+    persistentVolumeClaims:
+      enabled: true
+    ingresses:
+      enabled: false               # exposure is only through the host HTTPRoute
+    networkPolicies:
+      enabled: false
+    persistentVolumes:
+      enabled: false
+    storageClasses:
+      enabled: false               # tenants cannot define storage
+  fromHost:
+    storageClasses:
+      enabled: true                # tenants see gp3 / efs-sc from the host, read-only
+    nodes:
+      enabled: false
+    events:
+      enabled: true
+
+integrations:
+  metricsServer:
+    enabled: true
+
+policies:
+  resourceQuota:
+    enabled: true
+    quota:
+      requests.cpu: "4"
+      requests.memory: 8Gi
+      requests.storage: 50Gi
+      requests.ephemeral-storage: 20Gi
+      limits.cpu: "8"
+      limits.memory: 16Gi
+      limits.ephemeral-storage: 40Gi
+      services.nodeports: 0
+      services.loadbalancers: 0
+      count/pods: 50
+      count/services: 20
+      count/secrets: 100
+      count/configmaps: 100
+      count/persistentvolumeclaims: 10
+  limitRange:
+    enabled: true
+    default:
+      cpu: 500m
+      memory: 512Mi
+      ephemeral-storage: 2Gi
+    defaultRequest:
+      cpu: 100m
+      memory: 128Mi
+      ephemeral-storage: 256Mi
+  networkPolicy:
+    enabled: true
+    controlPlane:
+      ingress:
+        # Argo CD deploys workloads through the vCluster API.
+        - from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: argocd
+          ports:
+            - port: 8443
+              protocol: TCP
+    workload:
+      publicEgress:
+        enabled: true
+        cidr: 0.0.0.0/0
+        except:
+          - 10.0.0.0/8
+          - 172.16.0.0/12
+          - 192.168.0.0/16
+          - 100.64.0.0/10
+          - 169.254.0.0/16       # no IMDS
+      ingress:
+        # The edge Gateway (Envoy) may reach tenant workloads; nothing else from the host.
+        - from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: envoy-gateway-system
+        - from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: monitoring
