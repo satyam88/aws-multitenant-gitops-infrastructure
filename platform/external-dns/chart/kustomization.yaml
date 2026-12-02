@@ -1,0 +1,6 @@
+# Generator config only. Referenced from clusters/<cluster>/platform/external-dns via "generators:",
+# so valuesFile is resolved from the cluster overlay root (4 levels below the repo root).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - helmchart.yaml

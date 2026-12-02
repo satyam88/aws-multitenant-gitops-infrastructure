@@ -1,0 +1,24 @@
+# The only public entry is API Gateway. No Service may provision a cloud load balancer,
+# neither on the host nor synced from a vCluster.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-loadbalancer-services
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    policies.kyverno.io/title: Disallow LoadBalancer Services
+    policies.kyverno.io/category: Edge
+spec:
+  background: true
+  rules:
+    - name: no-type-loadbalancer
+      match:
+        any:
+          - resources:
+              kinds: ["Service"]
+      validate:
+        failureAction: Enforce
+        message: "Services of type LoadBalancer are not allowed; expose through the edge Gateway (HTTPRoute)."
+        pattern:
+          spec:
+            =(type): "!LoadBalancer"

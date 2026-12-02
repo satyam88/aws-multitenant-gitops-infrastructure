@@ -1,0 +1,52 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  description: Platform add-ons (layer 03) on the host cluster.
+  sourceRepos:
+    - git@github.com:satyam88/aws-gitops-infrastructure.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: tenants
+  namespace: argocd
+spec:
+  description: >-
+    vCluster tenants (layer 04): one namespace + vCluster + HTTPRoute + AppProject per tenant.
+  sourceRepos:
+    - git@github.com:satyam88/aws-gitops-infrastructure.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+    - server: https://kubernetes.default.svc
+      namespace: "!kube-system"
+    - server: https://kubernetes.default.svc
+      namespace: "!kube-*"
+    - server: https://kubernetes.default.svc
+      namespace: "!kyverno"
+    - server: https://kubernetes.default.svc
+      namespace: "!monitoring"
+    - server: https://kubernetes.default.svc
+      namespace: "!envoy-gateway-system"
+    - server: https://kubernetes.default.svc
+      namespace: "!external-secrets"
+  # vCluster needs a ClusterRole to read host StorageClasses (sync.fromHost.storageClasses).
+  clusterResourceWhitelist:
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+  namespaceResourceBlacklist:
+    - group: argoproj.io
+      kind: Application
+    - group: argoproj.io
+      kind: ApplicationSet

@@ -1,0 +1,4 @@
+name: kyverno
+namespace: kyverno
+wave: "-20"
+enabled: "true"

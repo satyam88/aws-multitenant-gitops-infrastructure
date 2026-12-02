@@ -1,0 +1,11 @@
+{
+  "account_id":       { "value": "111111111111" },
+  "region":           { "value": "ap-south-1" },
+  "cluster_name":     { "value": "eks-dev-aps1-99" },
+  "profile":          { "value": "dev" },
+  "azs":              { "value": ["ap-south-1a", "ap-south-1b"] },
+  "vpc_id":           { "value": "vpc-0123456789abcdef0" },
+  "efs_id":           { "value": "fs-0123456789abcdef0" },
+  "target_group_arn": { "value": "arn:aws:elasticloadbalancing:ap-south-1:111111111111:targetgroup/eks-dev-aps1-99-envoy/0123456789abcdef" },
+  "domain":           { "value": "aws.cloudcortex.in" }
+}

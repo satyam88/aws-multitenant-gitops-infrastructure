@@ -1,0 +1,19 @@
+# Secrets Manager __PROFILE__/monitoring/grafana-admin = {"admin-user":"admin","admin-password":"..."}
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: grafana-admin
+  namespace: monitoring
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: platform-profile
+  target:
+    name: grafana-admin
+    creationPolicy: Owner
+  dataFrom:
+    - extract:
+        key: __PROFILE__/monitoring/grafana-admin

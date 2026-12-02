@@ -1,0 +1,26 @@
+crds:
+  enabled: true
+  keep: true
+serviceAccount:
+  name: cert-manager
+replicaCount: 1
+# Route53 DNS-01 with ambient (IRSA) credentials.
+extraArgs:
+  - --cluster-issuer-ambient-credentials=true
+  - --dns01-recursive-nameservers-only
+  - --dns01-recursive-nameservers=8.8.8.8:53,1.1.1.1:53
+resources:
+  requests: {cpu: 20m, memory: 64Mi}
+  limits: {memory: 256Mi}
+webhook:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 128Mi}
+cainjector:
+  resources:
+    requests: {cpu: 10m, memory: 64Mi}
+    limits: {memory: 256Mi}
+prometheus:
+  enabled: true
+  servicemonitor:
+    enabled: false

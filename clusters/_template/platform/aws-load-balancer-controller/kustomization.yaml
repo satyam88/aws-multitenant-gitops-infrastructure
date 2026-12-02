@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+generators:
+  - chart
+patches:
+  # IRSA: role <cluster>-<serviceaccount>, ARN derived from the account ID in cluster.yaml.
+  - target:
+      kind: ServiceAccount
+      name: aws-load-balancer-controller
+    patch: |-
+      apiVersion: v1
+      kind: ServiceAccount
+      metadata:
+        name: aws-load-balancer-controller
+        namespace: kube-system
+        annotations:
+          eks.amazonaws.com/role-arn: arn:aws:iam::__ACCOUNT_ID__:role/__CLUSTER_NAME__-aws-load-balancer-controller

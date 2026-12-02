@@ -1,0 +1,65 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":dependencyDashboard", ":semanticCommitTypeAll(chore)"],
+  "baseBranchPatterns": ["environments", "tenants"],
+  "labels": ["dependencies"],
+  "prConcurrentLimit": 5,
+  "separateMinorPatch": true,
+  "kustomize": {
+    "managerFilePatterns": ["/(^|/)kustomization\\.ya?ml$/"]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Helm charts in HelmChartInflationGenerator configs (platform/<addon>/chart/helmchart.yaml)",
+      "managerFilePatterns": ["/^platform/.+/chart/helmchart\\.yaml$/"],
+      "matchStrings": [
+        "name: (?<depName>[^\\s]+)\\s+repo: (?<registryUrl>https://[^\\s]+)\\s+version: (?<currentValue>[^\\s]+)"
+      ],
+      "datasourceTemplate": "helm"
+    },
+    {
+      "customType": "regex",
+      "description": "OCI Helm charts in HelmChartInflationGenerator configs",
+      "managerFilePatterns": ["/^platform/.+/chart/helmchart\\.yaml$/"],
+      "matchStrings": [
+        "name: (?<chart>[^\\s]+)\\s+repo: oci://(?<registry>[^\\s]+)\\s+version: (?<currentValue>[^\\s]+)"
+      ],
+      "depNameTemplate": "{{{registry}}}/{{{chart}}}",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Argo CD upstream manifests",
+      "managerFilePatterns": ["/^bootstrap/argo-cd/.+/kustomization\\.yaml$/"],
+      "matchStrings": ["argoproj/argo-cd/(?<currentValue>v[0-9.]+)/manifests"],
+      "depNameTemplate": "argoproj/argo-cd",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "Tenant app charts (tenants branch: tenants/<cluster>/<tenant>/apps/<app>/app.yaml)",
+      "managerFilePatterns": ["/^tenants/.+/apps/.+/app\\.yaml$/"],
+      "matchStrings": [
+        "repoURL: (?<registryUrl>https://[^\\s]+)\\s+name: (?<depName>[^\\s]+)\\s+version: (?<currentValue>[^\\s]+)"
+      ],
+      "datasourceTemplate": "helm"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Majors and the vCluster line need a human: tenants pin 0.36.x on purpose",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "matchDepNames": ["vcluster"],
+      "allowedVersions": "<0.37.0"
+    },
+    {
+      "description": "One PR per tenant app version bump across all tenants",
+      "matchFileNames": ["tenants/**/apps/**/app.yaml"],
+      "groupName": "tenant app charts"
+    }
+  ]
+}

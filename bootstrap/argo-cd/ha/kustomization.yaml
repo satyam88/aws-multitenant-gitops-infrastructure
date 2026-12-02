@@ -1,0 +1,12 @@
+# Argo CD v3.6 HA (prod): redis-ha + multiple replicas. Needs >= 3 nodes.
+#   kubectl apply --server-side --force-conflicts -k bootstrap/argo-cd/ha
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argocd
+
+resources:
+  - namespace.yaml
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/ha/install.yaml
+
+components:
+  - ../component

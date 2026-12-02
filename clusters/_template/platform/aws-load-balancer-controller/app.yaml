@@ -1,0 +1,4 @@
+name: aws-load-balancer-controller
+namespace: kube-system
+wave: "-20"
+enabled: "true"

@@ -1,0 +1,12 @@
+apiVersion: builtin
+kind: HelmChartInflationGenerator
+metadata:
+  name: external-dns
+name: external-dns
+repo: https://kubernetes-sigs.github.io/external-dns/
+version: 1.24.0
+releaseName: external-dns
+namespace: external-dns
+includeCRDs: true
+valuesFile: ../../../../platform/external-dns/values.yaml
+valuesInline: {}

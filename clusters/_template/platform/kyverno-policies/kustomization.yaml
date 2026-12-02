@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../../platform/kyverno-policies
+patches:
+  # Audit everywhere, Enforce in prod (set by new-cluster.sh from the profile).
+  - target:
+      kind: ClusterPolicy
+      name: (disallow-latest-tag|require-requests-limits)
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/validate/failureAction
+        value: __POLICY_ACTION__

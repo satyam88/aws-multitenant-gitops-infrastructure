@@ -1,0 +1,23 @@
+# Cluster-specific Helm values layered on top of platform/karpenter/values.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../../../platform/karpenter/chart
+patches:
+  - target:
+      kind: HelmChartInflationGenerator
+      name: karpenter
+    patch: |-
+      - op: replace
+        path: /valuesInline
+        value:
+          settings:
+            clusterName: __CLUSTER_NAME__
+            interruptionQueue: Karpenter-__CLUSTER_NAME__
+            featureGates:
+              spotToSpotConsolidation: true
+          controller:
+            env:
+              # IMDS hop limit is 1, so pods cannot discover the region from the node.
+              - name: AWS_REGION
+                value: __REGION__

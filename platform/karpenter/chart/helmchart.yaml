@@ -1,0 +1,12 @@
+apiVersion: builtin
+kind: HelmChartInflationGenerator
+metadata:
+  name: karpenter
+name: karpenter
+repo: oci://public.ecr.aws/karpenter
+version: 1.15.3
+releaseName: karpenter
+namespace: kube-system
+includeCRDs: true
+valuesFile: ../../../../platform/karpenter/values.yaml
+valuesInline: {}

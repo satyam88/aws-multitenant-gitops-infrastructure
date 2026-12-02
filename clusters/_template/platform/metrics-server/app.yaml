@@ -1,0 +1,4 @@
+name: metrics-server
+namespace: kube-system
+wave: "-20"
+enabled: "true"

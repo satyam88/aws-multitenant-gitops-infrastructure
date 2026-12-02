@@ -1,0 +1,12 @@
+apiVersion: builtin
+kind: HelmChartInflationGenerator
+metadata:
+  name: reloader
+name: reloader
+repo: https://stakater.github.io/stakater-charts
+version: 2.2.21
+releaseName: reloader
+namespace: reloader
+includeCRDs: true
+valuesFile: ../../../../platform/reloader/values.yaml
+valuesInline: {}

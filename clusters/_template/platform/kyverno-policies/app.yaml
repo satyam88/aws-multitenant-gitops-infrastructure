@@ -1,0 +1,4 @@
+name: kyverno-policies
+namespace: kyverno
+wave: "-10"
+enabled: "true"

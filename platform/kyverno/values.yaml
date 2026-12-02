@@ -1,0 +1,34 @@
+crds:
+  install: true
+config:
+  # Never block the platform's own namespaces.
+  webhooks:
+    - namespaceSelector:
+        matchExpressions:
+          - key: kubernetes.io/metadata.name
+            operator: NotIn
+            values: [kube-system, kyverno, argocd]
+admissionController:
+  replicas: 2
+  tolerations:
+    - key: CriticalAddonsOnly
+      operator: Exists
+  container:
+    resources:
+      requests: {cpu: 100m, memory: 256Mi}
+      limits: {memory: 768Mi}
+backgroundController:
+  tolerations:
+    - key: CriticalAddonsOnly
+      operator: Exists
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 512Mi}
+cleanupController:
+  tolerations:
+    - key: CriticalAddonsOnly
+      operator: Exists
+reportsController:
+  tolerations:
+    - key: CriticalAddonsOnly
+      operator: Exists

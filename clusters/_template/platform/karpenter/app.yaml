@@ -1,0 +1,4 @@
+name: karpenter
+namespace: kube-system
+wave: "-30"
+enabled: "true"

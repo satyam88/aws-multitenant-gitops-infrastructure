@@ -1,0 +1,24 @@
+# Cluster-specific Helm values layered on top of platform/external-dns/values.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../../../platform/external-dns/chart
+patches:
+  - target:
+      kind: HelmChartInflationGenerator
+      name: external-dns
+    patch: |-
+      - op: replace
+        path: /valuesInline
+        value:
+          provider:
+            name: aws
+          serviceAccount:
+            name: external-dns
+          policy: upsert-only
+          sources: ["gateway-httproute", "service"]
+          domainFilters: ["__DOMAIN__"]
+          txtOwnerId: __CLUSTER_NAME__
+          env:
+            - name: AWS_DEFAULT_REGION
+              value: __REGION__

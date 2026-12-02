@@ -1,0 +1,12 @@
+apiVersion: builtin
+kind: HelmChartInflationGenerator
+metadata:
+  name: envoy-gateway
+name: gateway-helm
+repo: oci://docker.io/envoyproxy
+version: 1.10.0
+releaseName: envoy-gateway
+namespace: envoy-gateway-system
+includeCRDs: true
+valuesFile: ../../../../platform/envoy-gateway/values.yaml
+valuesInline: {}

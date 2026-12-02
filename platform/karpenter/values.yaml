@@ -1,0 +1,15 @@
+# settings.clusterName / settings.interruptionQueue / AWS_REGION are set per cluster.
+replicas: 2
+serviceAccount:
+  name: karpenter
+settings:
+  clusterName: set-by-cluster-overlay
+  interruptionQueue: set-by-cluster-overlay
+  featureGates:
+    spotToSpotConsolidation: true
+controller:
+  resources:
+    requests: {cpu: 200m, memory: 512Mi}
+    limits: {memory: 1Gi}
+# Runs on the tainted system node group (chart tolerates CriticalAddonsOnly by default) and
+# never on nodes it manages (default affinity karpenter.sh/nodepool DoesNotExist).

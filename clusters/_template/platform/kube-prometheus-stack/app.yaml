@@ -1,0 +1,4 @@
+name: kube-prometheus-stack
+namespace: monitoring
+wave: "0"
+enabled: "true"

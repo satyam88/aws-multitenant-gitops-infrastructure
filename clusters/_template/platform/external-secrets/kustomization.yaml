@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+generators:
+  - ../../../../platform/external-secrets/chart
+resources:
+  - ../../../../platform/external-secrets/manifests
+  - clustersecretstores.yaml
+patches:
+  # IRSA: role <cluster>-<serviceaccount>, ARN derived from the account ID in cluster.yaml.
+  - target:
+      kind: ServiceAccount
+      name: external-secrets
+    patch: |-
+      apiVersion: v1
+      kind: ServiceAccount
+      metadata:
+        name: external-secrets
+        namespace: external-secrets
+        annotations:
+          eks.amazonaws.com/role-arn: arn:aws:iam::__ACCOUNT_ID__:role/__CLUSTER_NAME__-external-secrets
+  - target:
+      kind: ClusterSecretStore
+      name: platform-common
+    patch: |-
+      - op: replace
+        path: /spec/provider/aws/region
+        value: __REGION__

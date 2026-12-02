@@ -1,0 +1,63 @@
+# Layer 05: one Application <t>-<app> per tenants/__CLUSTER_NAME__/<t>/apps/<app>/app.yaml,
+# deployed INTO the tenant's vCluster (Argo CD cluster https://<t>.<t>, registered by Kyverno).
+# Values: apps/<catalog>/<app>/__PROFILE__/values.yaml, then the tenant's own values.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: workloads
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: git@github.com:satyam88/aws-gitops-infrastructure.git
+        revision: tenants
+        files:
+          - path: tenants/__CLUSTER_NAME__/*/apps/*/app.yaml
+      selector:
+        matchLabels:
+          enabled: "true"
+  syncPolicy:
+    applicationsSync: create-update
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: '{{ index .path.segments 2 }}-{{ .name }}'
+      labels:
+        platform.gitops/layer: workloads
+        platform.gitops/tenant: '{{ index .path.segments 2 }}'
+        platform.gitops/app: "{{ .name }}"
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: 'tenant-{{ index .path.segments 2 }}'
+      destination:
+        server: 'https://{{ index .path.segments 2 }}.{{ index .path.segments 2 }}'
+        namespace: "{{ .namespace }}"
+      sources:
+        - repoURL: "{{ .chart.repoURL }}"
+          chart: "{{ .chart.name }}"
+          targetRevision: "{{ .chart.version }}"
+          helm:
+            releaseName: "{{ .name }}"
+            ignoreMissingValueFiles: true
+            valueFiles:
+              - "$values/apps/{{ .catalog }}/{{ .name }}/__PROFILE__/values.yaml"
+              - "$values/{{ .path.path }}/values.yaml"
+        - repoURL: git@github.com:satyam88/aws-gitops-infrastructure.git
+          targetRevision: tenants
+          ref: values
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+        retry:
+          limit: -1
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 5m

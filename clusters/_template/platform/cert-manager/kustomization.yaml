@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+generators:
+  - ../../../../platform/cert-manager/chart
+resources:
+  - clusterissuers.yaml
+patches:
+  # IRSA: role <cluster>-<serviceaccount>, ARN derived from the account ID in cluster.yaml.
+  - target:
+      kind: ServiceAccount
+      name: cert-manager
+    patch: |-
+      apiVersion: v1
+      kind: ServiceAccount
+      metadata:
+        name: cert-manager
+        namespace: cert-manager
+        annotations:
+          eks.amazonaws.com/role-arn: arn:aws:iam::__ACCOUNT_ID__:role/__CLUSTER_NAME__-cert-manager

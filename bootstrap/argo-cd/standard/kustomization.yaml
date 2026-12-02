@@ -1,0 +1,12 @@
+# Argo CD v3.6 non-HA (dev / qa / perf). Applies on a bare cluster:
+#   kubectl apply --server-side --force-conflicts -k bootstrap/argo-cd/standard
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argocd
+
+resources:
+  - namespace.yaml
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/install.yaml
+
+components:
+  - ../component

@@ -1,0 +1,46 @@
+# One NodePool across the cluster AZs; tenants are pinned per AZ by Kyverno (pin-tenant-zone),
+# Karpenter then launches capacity in that AZ.
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: general
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  template:
+    metadata:
+      labels:
+        node.platform.gitops/role: general
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: default
+      expireAfter: 720h
+      requirements:
+        - key: topology.kubernetes.io/zone
+          operator: In
+          values: ["__AZ_1__", "__AZ_2__"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: __CAPACITY_TYPES__
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["arm64", "amd64"]
+        - key: karpenter.k8s.aws/instance-category
+          operator: In
+          values: ["c", "m", "r", "t"]
+        - key: karpenter.k8s.aws/instance-generation
+          operator: Gt
+          values: ["5"]
+        - key: karpenter.k8s.aws/instance-size
+          operator: NotIn
+          values: ["nano", "micro", "small", "metal"]
+  limits:
+    cpu: "64"
+    memory: 256Gi
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 1m
+    budgets:
+      - nodes: "20%"

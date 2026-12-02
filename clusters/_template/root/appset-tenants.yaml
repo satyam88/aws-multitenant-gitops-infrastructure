@@ -1,0 +1,63 @@
+# Layer 04: one Application tenant-<t> per tenants/__CLUSTER_NAME__/<t>/tenant.yaml (tenants branch).
+# create-update + preserveResourcesOnDeletion: disabling or removing a tenant file never deletes
+# anything. Deletion is explicit: scripts/delete-tenant.sh (tenants branch).
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: tenants
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: git@github.com:satyam88/aws-gitops-infrastructure.git
+        revision: tenants
+        files:
+          - path: tenants/__CLUSTER_NAME__/*/tenant.yaml
+      selector:
+        matchLabels:
+          enabled: "true"
+  syncPolicy:
+    applicationsSync: create-update
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: "tenant-{{ .name }}"
+      labels:
+        platform.gitops/layer: tenants
+        platform.gitops/tenant: "{{ .name }}"
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: tenants
+      source:
+        repoURL: git@github.com:satyam88/aws-gitops-infrastructure.git
+        targetRevision: tenants
+        path: "{{ .path.path }}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .name }}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+          - SkipDryRunOnMissingResource=true
+        managedNamespaceMetadata:
+          labels:
+            platform.gitops/tenant: "{{ .name }}"
+            platform.gitops/zone: "{{ .zone }}"
+            platform.gitops/profile: "{{ .profile }}"
+            platform.gitops/tier: "{{ .tier }}"
+            pod-security.kubernetes.io/enforce: baseline
+            pod-security.kubernetes.io/warn: restricted
+            pod-security.kubernetes.io/audit: restricted
+        retry:
+          limit: -1
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 5m

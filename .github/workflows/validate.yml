@@ -1,0 +1,58 @@
+name: validate
+
+on:
+  pull_request:
+    branches: [environments]
+  push:
+    branches: [environments]
+
+permissions:
+  contents: read
+
+env:
+  KUBECONFORM_VERSION: v0.7.0
+  KUSTOMIZE_VERSION: v5.8.1
+  HELM_VERSION: v3.19.0
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          pip install --quiet yamllint
+          curl -fsSL "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F${KUSTOMIZE_VERSION}/kustomize_${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" | sudo tar xz -C /usr/local/bin kustomize
+          curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz" | sudo tar xz -C /usr/local/bin --strip-components=1 linux-amd64/helm
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | sudo tar xz -C /usr/local/bin kubeconform
+
+      - name: yamllint
+        run: yamllint -s .
+
+      - name: shell syntax
+        run: for f in scripts/*.sh; do bash -n "$f"; done
+
+      - name: Template renders (example cluster from fixture outputs)
+        run: |
+          scripts/new-cluster.sh eks-dev-aps1-99 --from-json scripts/fixtures/example-terraform-outputs.json
+          sed 's/eks-dev-aps1-99/eks-prod-aps1-99/; s/"dev"/"prod"/' scripts/fixtures/example-terraform-outputs.json > /tmp/prod.json
+          scripts/new-cluster.sh eks-prod-aps1-99 --from-json /tmp/prod.json
+
+      - name: Render (kustomize + helm, as Argo CD does)
+        run: |
+          scripts/render.sh --bootstrap
+          scripts/render.sh
+
+      - name: kubeconform (with CRD catalog)
+        run: |
+          find .rendered -name '*.yaml' -print0 | xargs -0 kubeconform \
+            -kubernetes-version 1.36.0 -strict=false -summary -output text \
+            -ignore-missing-schemas \
+            -skip CustomResourceDefinition \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+
+      - name: No secrets or identity IDs committed
+        run: |
+          ! grep -rnE 'BEGIN (OPENSSH|RSA|EC) PRIVATE KEY|AKIA[0-9A-Z]{16}|aws_secret_access_key' --exclude-dir=.git --exclude-dir=.rendered .

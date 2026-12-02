@@ -1,0 +1,6 @@
+# Managed by the "argocd" Application (prune: false). Variant: standard (dev/qa/perf) or ha (prod).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../bootstrap/argo-cd/__ARGOCD_VARIANT__
+  - ../../../bootstrap/argocd-repo-creds

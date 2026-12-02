@@ -1,0 +1,77 @@
+# Edge data path:
+#   API Gateway -> VPC link -> internal NLB :80 -> target group (IP, :10080)
+#   -> TargetGroupBinding -> Service envoy-edge (ClusterIP) -> Envoy pods :10080 (listener 80 + 10000)
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: edge
+  namespace: envoy-gateway-system
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        name: envoy-edge
+        type: ClusterIP
+      envoyDeployment:
+        replicas: 2
+        container:
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 512Mi}
+        pod:
+          topologySpreadConstraints:
+            - maxSkew: 1
+              topologyKey: topology.kubernetes.io/zone
+              whenUnsatisfiable: DoNotSchedule
+              labelSelector:
+                matchLabels:
+                  gateway.envoyproxy.io/owning-gateway-name: edge
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: edge
+  namespace: envoy-gateway-system
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  gatewayClassName: envoy-gateway
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: edge
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
+        # Only tenant namespaces (labelled by the tenants ApplicationSet) may attach routes.
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: platform.gitops/tenant
+                operator: Exists
+---
+# Registers the Envoy pod IPs in the Terraform-owned target group. Security group rules are
+# owned by Terraform (api-edge module), so spec.networking is intentionally omitted.
+apiVersion: elbv2.k8s.aws/v1beta1
+kind: TargetGroupBinding
+metadata:
+  name: envoy-edge
+  namespace: envoy-gateway-system
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  serviceRef:
+    name: envoy-edge
+    port: 80
+  targetGroupARN: __EDGE_TG_ARN__
+  targetType: ip
+  vpcID: __VPC_ID__

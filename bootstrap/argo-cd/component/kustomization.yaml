@@ -1,0 +1,90 @@
+# Generic Argo CD configuration shared by the standard and HA installs.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+patches:
+  # Kustomize renders Helm charts (helmCharts / HelmChartInflationGenerator) and may read
+  # shared values files outside the kustomization root (platform/<addon>/values.yaml).
+  - target:
+      kind: ConfigMap
+      name: argocd-cm
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: argocd-cm
+      data:
+        kustomize.buildOptions: --enable-helm --load-restrictor LoadRestrictionsNone
+        application.resourceTrackingMethod: annotation
+        timeout.reconciliation: 180s
+        admin.enabled: "true"
+        exec.enabled: "false"
+        statusbadge.enabled: "false"
+        resource.exclusions: |
+          - apiGroups: ["cilium.io"]
+            kinds: ["CiliumIdentity"]
+            clusters: ["*"]
+          - apiGroups: ["kyverno.io"]
+            kinds: ["UpdateRequest", "EphemeralReport", "ClusterEphemeralReport"]
+            clusters: ["*"]
+          - apiGroups: ["reports.kyverno.io"]
+            kinds: ["EphemeralReport", "ClusterEphemeralReport"]
+            clusters: ["*"]
+          - apiGroups: ["wgpolicyk8s.io"]
+            kinds: ["PolicyReport", "ClusterPolicyReport"]
+            clusters: ["*"]
+        resource.customizations.ignoreDifferences.admissionregistration.k8s.io_MutatingWebhookConfiguration: |
+          jqPathExpressions:
+            - .webhooks[]?.clientConfig.caBundle
+        resource.customizations.ignoreDifferences.admissionregistration.k8s.io_ValidatingWebhookConfiguration: |
+          jqPathExpressions:
+            - .webhooks[]?.clientConfig.caBundle
+        resource.customizations.ignoreDifferences.apiextensions.k8s.io_CustomResourceDefinition: |
+          jqPathExpressions:
+            - .spec.conversion.webhook.clientConfig.caBundle
+
+  - target:
+      kind: ConfigMap
+      name: argocd-cmd-params-cm
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: argocd-cmd-params-cm
+      data:
+        # No ingress for Argo CD: reach it with kubectl port-forward.
+        server.insecure: "false"
+        reposerver.parallelism.limit: "4"
+        controller.diff.server.side: "true"
+        applicationsetcontroller.policy: create-update
+
+  - target:
+      kind: ConfigMap
+      name: argocd-rbac-cm
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: argocd-rbac-cm
+      data:
+        policy.default: role:readonly
+        policy.csv: |
+          g, platform-admins, role:admin
+        scopes: "[groups]"
+
+  # The managed node group is tainted CriticalAddonsOnly. Argo CD must run there so it can
+  # install Karpenter, which then provides capacity for everything else.
+  - target:
+      group: apps
+      kind: (Deployment|StatefulSet)
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: any
+      spec:
+        template:
+          spec:
+            tolerations:
+              - key: CriticalAddonsOnly
+                operator: Exists

@@ -1,0 +1,18 @@
+# Present but disabled (app.yaml enabled: "false"): the only public name, api.<zone>, is owned
+# by Terraform. Enable when internal records are needed.
+provider:
+  name: aws
+serviceAccount:
+  name: external-dns
+policy: upsert-only
+registry: txt
+sources:
+  - gateway-httproute
+  - service
+domainFilters: []
+txtOwnerId: set-by-cluster-overlay
+extraArgs:
+  - --aws-zone-type=public
+resources:
+  requests: {cpu: 10m, memory: 64Mi}
+  limits: {memory: 128Mi}

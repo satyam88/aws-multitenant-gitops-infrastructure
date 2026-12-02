@@ -1,0 +1,15 @@
+# Shared RWX storage: dynamic EFS access points on the cluster's file system (Terraform output efs_id).
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: efs-sc
+provisioner: efs.csi.aws.com
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+parameters:
+  provisioningMode: efs-ap
+  fileSystemId: __EFS_ID__
+  directoryPerms: "700"
+  basePath: /dynamic
+  subPathPattern: ${.PVC.namespace}/${.PVC.name}
+  ensureUniqueDirectory: "true"

@@ -1,0 +1,16 @@
+# Cluster-specific Helm values layered on top of platform/aws-load-balancer-controller/values.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../../../platform/aws-load-balancer-controller/chart
+patches:
+  - target:
+      kind: HelmChartInflationGenerator
+      name: aws-load-balancer-controller
+    patch: |-
+      - op: replace
+        path: /valuesInline
+        value:
+          clusterName: __CLUSTER_NAME__
+          region: __REGION__
+          vpcId: __VPC_ID__

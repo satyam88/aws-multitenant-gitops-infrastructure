@@ -1,0 +1,12 @@
+apiVersion: builtin
+kind: HelmChartInflationGenerator
+metadata:
+  name: aws-load-balancer-controller
+name: aws-load-balancer-controller
+repo: https://aws.github.io/eks-charts
+version: 3.7.0
+releaseName: aws-load-balancer-controller
+namespace: kube-system
+includeCRDs: true
+valuesFile: ../../../../platform/aws-load-balancer-controller/values.yaml
+valuesInline: {}

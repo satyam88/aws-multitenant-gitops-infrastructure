@@ -1,0 +1,52 @@
+# Layer 03: one Application per clusters/__CLUSTER_NAME__/platform/<addon>/app.yaml with enabled: "true".
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: git@github.com:satyam88/aws-gitops-infrastructure.git
+        revision: environments
+        files:
+          - path: clusters/__CLUSTER_NAME__/platform/*/app.yaml
+      selector:
+        matchLabels:
+          enabled: "true"
+  syncPolicy:
+    applicationsSync: create-update
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: "{{ .name }}"
+      labels:
+        platform.gitops/layer: platform
+      annotations:
+        argocd.argoproj.io/sync-wave: "{{ .wave }}"
+    spec:
+      project: platform
+      source:
+        repoURL: git@github.com:satyam88/aws-gitops-infrastructure.git
+        targetRevision: environments
+        path: "{{ .path.path }}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .namespace }}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+          - SkipDryRunOnMissingResource=true
+          - RespectIgnoreDifferences=true
+        retry:
+          limit: -1
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 5m
