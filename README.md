@@ -78,7 +78,7 @@ scripts/delete-tenant.sh eks-dev-aps1-01 team-d purge     # delete apps -> vClus
 
 ## CI
 
-- `validate-tenants`: yamllint, tenant facts against `origin/environments:clusters/<c>/cluster.yaml`,
+- `validate-tenants` (`.github/workflows/validate-tenants.yml`): yamllint, tenant facts against `origin/environments:clusters/<c>/cluster.yaml`,
   render (kustomize + helm), kubeconform with the CRD catalog.
 - `Tenant create`: workflow_dispatch → `create-tenant.sh` → PR into `tenants`.
 - Renovate (config on the default branch) also targets this branch.
