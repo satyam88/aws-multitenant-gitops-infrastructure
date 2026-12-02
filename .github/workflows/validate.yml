@@ -5,6 +5,7 @@ on:
     branches: [environments]
   push:
     branches: [environments]
+  workflow_dispatch:
 
 permissions:
   contents: read
