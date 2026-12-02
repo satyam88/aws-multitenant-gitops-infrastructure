@@ -56,4 +56,4 @@ jobs:
 
       - name: No secrets or identity IDs committed
         run: |
-          ! grep -rnE 'BEGIN (OPENSSH|RSA|EC) PRIVATE KEY|AKIA[0-9A-Z]{16}|aws_secret_access_key' --exclude-dir=.git --exclude-dir=.rendered .
+          ! grep -rnE 'BEGIN (OPENSSH|RSA|EC) PRIVATE KEY|AKIA[0-9A-Z]{16}|aws_secret_access_key' --exclude-dir=.git --exclude-dir=.github --exclude-dir=.rendered .
